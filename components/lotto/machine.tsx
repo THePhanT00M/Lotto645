@@ -1,88 +1,142 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "@/components/i18n/locale-provider"
 import { Ball } from "@/components/lotto/ball"
-import Congratulation from "@/components/lotto/congratulation"
 import MachineCanvas from "@/components/lotto/machine-canvas"
-import MachineControls from "@/components/lotto/machine-controls"
-import NumberDisplay from "@/components/lotto/number-display"
+import { SlipButton, SlipCard, SlipHeader, StatusRow } from "@/components/lotto/slip"
 import { useLottoMachine } from "@/hooks/use-lotto-machine"
+import { PICK_COUNT } from "@/lib/lotto/constants"
+import { cn } from "@/lib/utils"
 
-/** 결과 영역으로 스크롤을 옮기기까지의 대기 시간 */
-const SCROLL_DELAY_MS = 1000
-
-/** 스크롤이 끝난 뒤 축하 배너를 띄우기까지의 대기 시간 */
-const CONGRATS_DELAY_MS = 800
+/** 추첨 무대 바탕의 모눈 */
+const GRID_PAPER = {
+  backgroundImage:
+      "linear-gradient(var(--slip-line) 1px, transparent 1px), linear-gradient(90deg, var(--slip-line) 1px, transparent 1px)",
+  backgroundSize: "28px 28px",
+}
 
 interface LottoMachineProps {
   onDrawComplete: (numbers: number[]) => void
   onReset: () => void
-  /** 이번 추첨이 겨냥하는 회차 */
+  /** 다 뽑은 번호를 수동 추첨기로 넘긴다. */
+  onHandoff: () => void
   targetDrawNo?: number
 }
 
-/** 공이 도는 추첨통과 조작부, 결과 표시를 묶은 자동 추첨기. */
-export default function LottoMachine({ onDrawComplete, onReset, targetDrawNo }: LottoMachineProps) {
-  const [showCongrats, setShowCongrats] = useState(false)
-  const resultRef = useRef<HTMLDivElement>(null)
-
-  const machine = useLottoMachine({
-    onComplete: onDrawComplete,
-    onReset: () => {
-      setShowCongrats(false)
-      onReset()
-    },
-    targetDrawNo,
-  })
-
+/** 공이 도는 추첨통에서 하나씩 뽑아 아래 레일에 차례로 놓는 추첨기. */
+export default function LottoMachine({ onDrawComplete, onReset, onHandoff, targetDrawNo }: LottoMachineProps) {
+  const { t } = useTranslation()
+  const copy = t.draw.machine
+  const machine = useLottoMachine({ onComplete: onDrawComplete, onReset, targetDrawNo })
   const { drawnBalls, remainingBalls, isDrawing, isAutoDrawing, isComplete } = machine
 
-  // 추첨이 끝나면 결과로 스크롤한 뒤 축하 배너를 띄운다.
-  useEffect(() => {
-    if (!isComplete) return
-
-    const scrollTimer = setTimeout(() => {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
-      setShowCongrats(true)
-    }, SCROLL_DELAY_MS + CONGRATS_DELAY_MS)
-
-    return () => clearTimeout(scrollTimer)
-  }, [isComplete])
-
-  const latestBall = drawnBalls.at(-1)
+  const count = drawnBalls.length
+  const latest = drawnBalls.at(-1)
+  // 뽑는 동안은 나온 차례대로, 다 뽑으면 작은 번호부터 놓는다.
+  const railBalls = isComplete ? [...drawnBalls].sort((a, b) => a - b) : drawnBalls
+  const isIdle = count === 0
+  const isBusy = isDrawing || isAutoDrawing
 
   return (
-      <div className="flex w-full flex-col items-center">
-        <div className="relative mb-6 aspect-square w-full max-w-md overflow-hidden rounded-full border-4 border-gray-200 bg-white shadow-lg">
-          <MachineCanvas remainingBalls={remainingBalls} isAnimating />
-
-          <motion.div
-              initial={{ y: 0, opacity: 0, scale: 0.5 }}
-              animate={isDrawing ? { y: -100, opacity: 1, scale: 1 } : { y: 0, opacity: 0, scale: 0.5 }}
-              transition={{ duration: 0.5 }}
-              className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-          >
-            {isDrawing && latestBall !== undefined && <Ball number={latestBall} size="lg" />}
-          </motion.div>
-        </div>
-
-        <MachineControls
-            drawnCount={drawnBalls.length}
-            isDrawing={isDrawing}
-            isAutoDrawing={isAutoDrawing}
-            isComplete={isComplete}
-            onDraw={machine.drawBall}
-            onDrawAll={machine.drawAll}
-            onReset={machine.reset}
+      <SlipCard aria-labelledby="machine-title">
+        <SlipHeader
+            titleId="machine-title"
+            eyebrow={copy.eyebrow}
+            title={t.home.tabs.machine}
+            aside={<ProgressTicks count={count} label={copy.progress(count)} />}
         />
 
-        {drawnBalls.length > 0 && (
-            <div className="mt-6 w-full space-y-6">
-              {showCongrats && <Congratulation />}
-              <NumberDisplay ref={resultRef} numbers={drawnBalls} isSaved={isComplete} />
-            </div>
-        )}
+        <div className="border-slip-line relative border-b px-4 pt-[76px] pb-6 sm:px-7 sm:pt-[88px]" style={GRID_PAPER}>
+          <p className="absolute top-5 left-4 flex h-9 items-center sm:top-[26px] sm:left-7 sm:h-11">
+            <span className="flex items-baseline gap-1.5 text-[13px]">
+              <span className="text-slip-muted font-bold">{copy.drawnCount}</span>
+              <span className="text-lg leading-none font-bold tabular-nums">
+                {count}
+                <span className="text-slip-faint text-[13px] font-medium">/{PICK_COUNT}</span>
+              </span>
+              <span className="text-slip-muted hidden sm:inline">· {copy.remaining(remainingBalls.length)}</span>
+            </span>
+          </p>
+
+          {latest !== undefined && (
+              <div className="absolute top-5 right-4 flex items-center gap-2 sm:top-[26px] sm:right-7">
+                <span className="text-slip-muted text-[13px] font-bold">{copy.latest}</span>
+                <motion.span key={latest} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
+                  <Ball number={latest} size="slip" />
+                </motion.span>
+                <span className="bg-slip-ink rounded-[3px] px-1.5 text-[11px] leading-[18px] font-bold text-white">{copy.order(count)}</span>
+              </div>
+          )}
+
+          <div
+              role="img"
+              aria-label={copy.drum(remainingBalls.length)}
+              className="border-slip-line-3 bg-slip-soft relative mx-auto aspect-square w-full max-w-[280px] overflow-hidden rounded-full border-2 sm:max-w-[340px]"
+          >
+            <MachineCanvas remainingBalls={remainingBalls} isAnimating />
+          </div>
+          <div className="bg-slip-line-2 mx-auto h-4 w-9" aria-hidden />
+
+          <ol
+              aria-label={copy.rail}
+              className="border-slip-line-2 bg-slip-sunken mx-auto grid max-w-[520px] grid-cols-6 gap-1.5 rounded-[40px] border p-1.5 sm:gap-2.5 sm:p-2"
+          >
+            {Array.from({ length: PICK_COUNT }, (_, index) => {
+              const number = railBalls[index]
+              const isNext = index === count && !isIdle && !isComplete
+
+              return (
+                  <li key={index} className="bg-slip-card flex h-12 items-center justify-center rounded-[32px] sm:h-14">
+                    {number !== undefined ? (
+                        <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
+                          <Ball number={number} size="slip" />
+                        </motion.span>
+                    ) : (
+                        <span
+                            className={cn(
+                                "flex h-9 w-9 items-center justify-center rounded-full border-2 border-dashed text-[11px] font-bold sm:h-11 sm:w-11",
+                                isNext ? "border-slip-ink text-slip-ink" : "border-slip-line-3 text-slip-faint",
+                            )}
+                        >
+                          {isNext ? copy.next : index + 1}
+                        </span>
+                    )}
+                  </li>
+              )
+            })}
+          </ol>
+        </div>
+
+        <div className="flex flex-wrap gap-2 px-4 py-5 sm:px-7">
+          {count < PICK_COUNT && (
+              <SlipButton onClick={machine.drawBall} disabled={isBusy} className="min-w-[180px] flex-[2_1_180px]">
+                {isIdle ? copy.start : copy.drawNext(count + 1)}
+              </SlipButton>
+          )}
+          {isIdle ? (
+              <SlipButton tone="outline" onClick={machine.drawAll} disabled={isBusy} className="min-w-[140px] flex-[1_1_140px]">
+                {copy.drawAll}
+              </SlipButton>
+          ) : (
+              <SlipButton tone="outline" onClick={machine.reset} disabled={isBusy && !isComplete} className="min-w-[140px] flex-[1_1_140px]">
+                {copy.redraw}
+              </SlipButton>
+          )}
+        </div>
+
+        <StatusRow isComplete={isComplete} onHandoff={onHandoff} pending={copy.pending} />
+      </SlipCard>
+  )
+}
+
+/** 여섯 칸 진행 표시. 한 개 뽑을 때마다 한 칸씩 찬다. */
+function ProgressTicks({ count, label }: { count: number; label: string }) {
+  return (
+      <div role="img" aria-label={label} className="flex gap-1">
+        {Array.from({ length: PICK_COUNT }, (_, index) => (
+            <span key={index} className={cn("h-1 w-4 rounded-full", index < count ? "bg-slip-ink" : "bg-slip-line-2")} />
+        ))}
       </div>
   )
 }

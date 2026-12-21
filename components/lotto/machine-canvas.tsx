@@ -4,9 +4,12 @@ import { useEffect, useRef } from "react"
 import { getBallColor } from "@/lib/lotto/colors"
 import { ALL_NUMBERS } from "@/lib/lotto/constants"
 
-/** 공이 유지해야 할 속도 범위 (px/frame) */
-const MIN_SPEED = 3
-const MAX_SPEED = 6
+/** 공 속도 범위 (px/초). 화면 주사율과 상관없이 같은 빠르기로 움직인다. */
+const MIN_SPEED = 180
+const MAX_SPEED = 360
+
+/** 탭 전환 뒤처럼 프레임 간격이 크게 벌어져도 공이 한 번에 튀지 않게 막는 상한 (초) */
+const MAX_FRAME_SECONDS = 1 / 30
 
 /** 벽에 부딪힐 때 방향을 흔드는 최대 각도(라디안) */
 const BOUNCE_JITTER = 0.5
@@ -32,9 +35,7 @@ interface MachineCanvasProps {
 
 /**
  * 추첨통 안에서 공이 돌아가는 캔버스 애니메이션.
- *
- * 공이 하나 뽑힐 때마다 애니메이션 전체가 재시작되지 않도록,
- * 매 프레임 바뀌는 값은 ref로 넘기고 이펙트는 마운트/재생 여부에만 반응한다.
+ * 공이 뽑힐 때마다 재시작하지 않도록 프레임 값은 ref 로 넘기고, 이펙트는 재생 여부에만 반응한다.
  */
 export default function MachineCanvas({ remainingBalls, isAnimating }: MachineCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -49,6 +50,8 @@ export default function MachineCanvas({ remainingBalls, isAnimating }: MachineCa
 
     const ctx = canvas.getContext("2d")
     if (!ctx) return
+    // 공 번호를 사이트 글꼴로 적는다. 프레임마다 읽지 않도록 한 번만 구한다.
+    const fontFamily = getComputedStyle(canvas).fontFamily
 
     const resize = () => {
       const parent = canvas.parentElement
@@ -64,11 +67,14 @@ export default function MachineCanvas({ remainingBalls, isAnimating }: MachineCa
     particlesRef.current = createParticles(canvas.width, canvas.height)
 
     let frameId = 0
-    const render = () => {
-      drawFrame(ctx, canvas, particlesRef.current, remainingRef.current)
+    let lastTime: number | null = null
+    const render = (now: number) => {
+      const seconds = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, MAX_FRAME_SECONDS)
+      lastTime = now
+      drawFrame(ctx, canvas, particlesRef.current, remainingRef.current, seconds, fontFamily)
       frameId = requestAnimationFrame(render)
     }
-    render()
+    frameId = requestAnimationFrame(render)
 
     return () => {
       observer.disconnect()
@@ -103,6 +109,8 @@ const drawFrame = (
     canvas: HTMLCanvasElement,
     particles: Particle[],
     remaining: ReadonlySet<number>,
+    seconds: number,
+    fontFamily: string,
 ) => {
   const { width, height } = canvas
   const centerX = width / 2
@@ -111,23 +119,16 @@ const drawFrame = (
 
   ctx.clearRect(0, 0, width, height)
 
-  // 추첨통 외곽선
-  ctx.beginPath()
-  ctx.arc(centerX, centerY, width / 2 - 5, 0, Math.PI * 2)
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.2)"
-  ctx.lineWidth = 2
-  ctx.stroke()
-
   for (const particle of particles) {
     if (!remaining.has(particle.number)) continue
 
     particle.radius = radius
-    particle.x += particle.vx
-    particle.y += particle.vy
+    particle.x += particle.vx * seconds
+    particle.y += particle.vy * seconds
 
     bounceOffWall(particle, centerX, centerY, width / 2 - radius - 5)
     clampSpeed(particle)
-    paintBall(ctx, particle)
+    paintBall(ctx, particle, fontFamily)
   }
 }
 
@@ -165,23 +166,20 @@ const clampSpeed = (particle: Particle) => {
     return
   }
 
-  const target = speed < MIN_SPEED ? MIN_SPEED + Math.random() : MAX_SPEED
+  const target = speed < MIN_SPEED ? MIN_SPEED + Math.random() * 60 : MAX_SPEED
   const scale = target / speed
   particle.vx *= scale
   particle.vy *= scale
 }
 
-const paintBall = (ctx: CanvasRenderingContext2D, particle: Particle) => {
+const paintBall = (ctx: CanvasRenderingContext2D, particle: Particle, fontFamily: string) => {
   ctx.beginPath()
   ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
   ctx.fillStyle = particle.color
   ctx.fill()
-  ctx.strokeStyle = "#fff"
-  ctx.lineWidth = 1
-  ctx.stroke()
 
-  ctx.fillStyle = "#000"
-  ctx.font = `bold ${particle.radius * 0.7}px Arial`
+  ctx.fillStyle = "#fff"
+  ctx.font = `bold ${particle.radius * 0.8}px ${fontFamily}`
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   ctx.fillText(String(particle.number), particle.x, particle.y)
