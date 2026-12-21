@@ -80,7 +80,7 @@ export default function LottoMachine({ onDrawComplete, onReset, onHandoff, targe
 
           <ol
               aria-label={copy.rail}
-              className="border-slip-line-2 bg-slip-sunken grid grid-cols-6 gap-1.5 rounded-[40px] border p-1.5 sm:gap-2.5 sm:p-2"
+              className="border-slip-line-2 bg-slip-sunken mx-auto grid max-w-[520px] grid-cols-6 gap-1.5 rounded-[40px] border p-1.5 sm:gap-2.5 sm:p-2"
           >
             {Array.from({ length: PICK_COUNT }, (_, index) => {
               const number = railBalls[index]
