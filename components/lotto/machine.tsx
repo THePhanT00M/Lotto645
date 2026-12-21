@@ -59,19 +59,15 @@ export default function LottoMachine({ onDrawComplete, onReset, onHandoff, targe
             </span>
           </p>
 
-          <div className="absolute top-5 right-4 flex items-center gap-2 sm:top-[26px] sm:right-7">
-            <span className="text-slip-muted text-[13px] font-bold">{copy.latest}</span>
-            {latest === undefined ? (
-                <span className="border-slip-line-3 h-9 w-9 rounded-full border-2 border-dashed sm:h-11 sm:w-11" aria-hidden />
-            ) : (
-                <>
-                  <motion.span key={latest} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
-                    <Ball number={latest} size="slip" />
-                  </motion.span>
-                  <span className="bg-slip-ink rounded-[3px] px-1.5 text-[11px] leading-[18px] font-bold text-white">{copy.order(count)}</span>
-                </>
-            )}
-          </div>
+          {latest !== undefined && (
+              <div className="absolute top-5 right-4 flex items-center gap-2 sm:top-[26px] sm:right-7">
+                <span className="text-slip-muted text-[13px] font-bold">{copy.latest}</span>
+                <motion.span key={latest} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
+                  <Ball number={latest} size="slip" />
+                </motion.span>
+                <span className="bg-slip-ink rounded-[3px] px-1.5 text-[11px] leading-[18px] font-bold text-white">{copy.order(count)}</span>
+              </div>
+          )}
 
           <div
               role="img"
@@ -88,7 +84,7 @@ export default function LottoMachine({ onDrawComplete, onReset, onHandoff, targe
           >
             {Array.from({ length: PICK_COUNT }, (_, index) => {
               const number = railBalls[index]
-              const isNext = index === count && !isComplete
+              const isNext = index === count && !isIdle && !isComplete
 
               return (
                   <li key={index} className="bg-slip-card flex h-12 items-center justify-center rounded-[32px] sm:h-14">
