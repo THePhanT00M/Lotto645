@@ -124,6 +124,58 @@
   --ring: 0 0% 83.1%;
 }
 
+/*
+ * 추첨 화면(용지) 팔레트
+ *
+ * 홈의 세 추첨기와 분석·안내가 함께 쓴다. 용지 칸·강조는 잉크색, 마킹은 짙은 먹색이다.
+ */
+:root {
+  --slip-page: #f3f5f8;
+  --slip-card: #ffffff;
+  --slip-text: #15181e;
+  --slip-text-2: #3b424e;
+  --slip-muted: #5b6472;
+  --slip-faint: #8d96a5;
+  --slip-line: #e8ecf2;
+  --slip-line-2: #dde2ea;
+  --slip-line-3: #c8d0dc;
+  --slip-sunken: #eef1f5;
+  --slip-tab: #e6e9ef;
+  --slip-soft: #f6f8fb;
+  --slip-ink: #d2415e;
+  --slip-ink-soft: #fbeef0;
+  --slip-ink-line: #f3d4da;
+  --slip-ink-text: #a3253e;
+  --slip-mark: #15181e;
+  --slip-mark-text: #ffffff;
+  --slip-note: #fdf7ea;
+  --slip-note-text: #7a4d00;
+  --slip-note-icon: #9a6200;
+}
+.dark {
+  --slip-page: #0e1014;
+  --slip-card: #181b21;
+  --slip-text: #eef1f5;
+  --slip-text-2: #c3c9d3;
+  --slip-muted: #9aa3b2;
+  --slip-faint: #717a89;
+  --slip-line: #262b34;
+  --slip-line-2: #2f3541;
+  --slip-line-3: #3d4452;
+  --slip-sunken: #111419;
+  --slip-tab: #20242c;
+  --slip-soft: #1e2229;
+  --slip-ink: #ef5d78;
+  --slip-ink-soft: #2b171b;
+  --slip-ink-line: #4a2229;
+  --slip-ink-text: #ff9aaa;
+  --slip-mark: #eef1f5;
+  --slip-mark-text: #15181e;
+  --slip-note: #2a2414;
+  --slip-note-text: #ecc47c;
+  --slip-note-icon: #d9a441;
+}
+
 /* CSS 변수를 유틸리티 클래스(bg-panel, text-ink ...)로 노출한다. */
 @theme inline {
   --color-canvas: var(--canvas);
@@ -140,6 +192,27 @@
   --color-hover: var(--hover);
   --color-auth-canvas: var(--auth-canvas);
   --color-auth-card: var(--auth-card);
+  --color-slip-page: var(--slip-page);
+  --color-slip-card: var(--slip-card);
+  --color-slip-text: var(--slip-text);
+  --color-slip-text-2: var(--slip-text-2);
+  --color-slip-muted: var(--slip-muted);
+  --color-slip-faint: var(--slip-faint);
+  --color-slip-line: var(--slip-line);
+  --color-slip-line-2: var(--slip-line-2);
+  --color-slip-line-3: var(--slip-line-3);
+  --color-slip-sunken: var(--slip-sunken);
+  --color-slip-tab: var(--slip-tab);
+  --color-slip-soft: var(--slip-soft);
+  --color-slip-ink: var(--slip-ink);
+  --color-slip-ink-soft: var(--slip-ink-soft);
+  --color-slip-ink-line: var(--slip-ink-line);
+  --color-slip-ink-text: var(--slip-ink-text);
+  --color-slip-mark: var(--slip-mark);
+  --color-slip-mark-text: var(--slip-mark-text);
+  --color-slip-note: var(--slip-note);
+  --color-slip-note-text: var(--slip-note-text);
+  --color-slip-note-icon: var(--slip-note-icon);
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -230,7 +303,7 @@ body.auth-page {
   animation: var(--animate-shimmer);
 }
 /* 용지처럼 칸이 곧 골격인 그림은 칸만 남기고 번호·선·공을 가린다. */
-.is-sk svg[data-sk-graphic] :is(text, polyline, circle) {
+.is-sk svg[data-sk-graphic] :is(text, polyline, circle, [data-sk-mark]) {
   visibility: hidden;
 }
 /* 공 번호는 한 자리든 두 자리든 같은 폭의 막대로 둔다. 폭이 들쭉날쭉하면 공마다 다른 모양이 된다. */

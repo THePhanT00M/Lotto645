@@ -53,10 +53,7 @@ export function useLottoMachine({ onComplete, onReset, targetDrawNo }: UseLottoM
     const timer = setTimeout(
         () => {
           setIsDrawing(false)
-          if (isLast) {
-            setDrawnBalls((prev) => [...prev].sort((a, b) => a - b))
-            setIsComplete(true)
-          }
+          if (isLast) setIsComplete(true)
         },
         isLast ? FINISH_DELAY_MS : DRAW_ANIMATION_MS,
     )

@@ -29,10 +29,10 @@ export function useNumberSelector({ onComplete, onReset, targetDrawNo }: UseNumb
   const [fixed, setFixed] = useState<number[]>([])
   const [excluded, setExcluded] = useState<number[]>([])
 
-  /** 같은 조합을 중복 기록하지 않기 위한 잠금 */
-  const recordedKeyRef = useRef<string | null>(null)
-  /** 완성 상태가 풀리는 순간을 잡기 위한 직전 값 */
-  const wasCompleteRef = useRef(false)
+  /** 마지막으로 바깥에 알린 조합. 같은 조합을 거듭 알리지 않고, 풀리면 초기화를 알린다. */
+  const reportedKeyRef = useRef<string | null>(null)
+  /** 다른 추첨기에서 넘어와 이미 기록된 조합. 다시 기록하지 않는다. */
+  const handedKeyRef = useRef<string | null>(null)
 
   const isComplete = selected.length === PICK_COUNT
 
@@ -75,29 +75,27 @@ export function useNumberSelector({ onComplete, onReset, targetDrawNo }: UseNumb
       [excluded, fixed, mode, selected],
   )
 
-  /** 고정 번호는 남기고 나머지 자리를 무작위로 채운다. */
+  /** 이미 고른 번호는 그대로 두고 빈자리만 무작위로 채운다. 제외한 번호는 넣지 않는다. */
   const autoFill = useCallback(() => {
-    const blocked = new Set([...excluded, ...fixed])
+    const blocked = new Set([...excluded, ...selected])
     const candidates = ALL_NUMBERS.filter((n) => !blocked.has(n))
-    const filled = pickUnique(candidates, PICK_COUNT - fixed.length)
+    const filled = pickUnique(candidates, PICK_COUNT - selected.length)
 
-    setSelected([...fixed, ...filled])
-  }, [excluded, fixed])
+    setSelected([...selected, ...filled])
+  }, [excluded, selected])
 
   const reset = useCallback(() => {
     setSelected([])
     setFixed([])
     setExcluded([])
-    recordedKeyRef.current = null
+    reportedKeyRef.current = null
     onReset()
   }, [onReset])
 
   /** 외부에서 이미 뽑힌 번호를 그대로 반영한다(추첨기 결과 이어받기). */
   const applyNumbers = useCallback((numbers: number[]) => {
     setSelected(numbers)
-    // 이어받은 번호는 추첨기 쪽에서 이미 기록됐으므로 다시 남기지 않는다.
-    recordedKeyRef.current = [...numbers].sort((a, b) => a - b).join("-")
-    wasCompleteRef.current = numbers.length === PICK_COUNT
+    handedKeyRef.current = [...numbers].sort((a, b) => a - b).join("-")
   }, [])
 
   /** 번호판에서 해당 번호를 누를 수 없는지 판단한다. */
@@ -116,25 +114,23 @@ export function useNumberSelector({ onComplete, onReset, targetDrawNo }: UseNumb
   )
 
   useEffect(() => {
+    // 1. 여섯 개가 풀리면 분석도 함께 비움
     if (!isComplete) {
-      recordedKeyRef.current = null
-      // 6개가 채워졌다가 풀리면 분석 영역도 함께 초기화한다.
-      if (wasCompleteRef.current) {
-        wasCompleteRef.current = false
+      if (reportedKeyRef.current !== null) {
+        reportedKeyRef.current = null
         onReset()
       }
       return
     }
 
-    wasCompleteRef.current = true
-
+    // 2. 새 조합만 알림 + 넘겨받은 조합이 아니면 기록
     const numbers = [...selected].sort((a, b) => a - b)
     const key = numbers.join("-")
-    if (recordedKeyRef.current === key) return
+    if (reportedKeyRef.current === key) return
 
-    recordedKeyRef.current = key
+    reportedKeyRef.current = key
     onComplete(numbers)
-    void recordPick({ numbers, source: "manual", drawNo: targetDrawNo })
+    if (handedKeyRef.current !== key) void recordPick({ numbers, source: "manual", drawNo: targetDrawNo })
   }, [isComplete, onComplete, onReset, selected, targetDrawNo])
 
   return {

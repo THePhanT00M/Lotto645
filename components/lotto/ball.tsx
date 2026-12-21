@@ -6,7 +6,7 @@ import { getBallColor } from "@/lib/lotto/colors"
 import { cn } from "@/lib/utils"
 
 const ball = cva(
-    "relative flex items-center justify-center rounded-full font-bold text-black select-none",
+    "relative flex items-center justify-center rounded-full font-bold text-white select-none",
     {
       variants: {
         // 고정 크기는 줄어들지 않게 막고, fluid는 남는 폭에 맞춰 줄어들게 둔다.
@@ -15,6 +15,10 @@ const ball = cva(
           sm: "h-8 w-8 shrink-0 text-xs",
           md: "h-10 w-10 shrink-0 text-sm",
           lg: "h-12 w-12 shrink-0 text-lg",
+          /** 조합 카드처럼 다섯 개를 좁은 칸에 늘어놓는 작은 공 */
+          mini: "h-6 w-6 shrink-0 text-[11px] sm:h-7 sm:w-7 sm:text-xs",
+          /** 추첨 화면의 기준 크기. 모바일 36px, PC 44px */
+          slip: "h-9 w-9 shrink-0 text-[15px] sm:h-11 sm:w-11 sm:text-lg",
           /** 화면 크기에 따라 커지는 결과 표시용 */
           responsive: "h-10 w-10 shrink-0 text-sm sm:h-12 sm:w-12 sm:text-base",
           /** 한 줄에 나란히 놓고 남는 폭을 나눠 갖는 정사각형 */
