@@ -13,7 +13,10 @@ interface LottoSlipProps {
   onSelect: (index: number) => void
 }
 
-/** 실제 용지처럼 A~E 다섯 자리를 고정해 두고, 받은 게임만큼 칠한다. 게임을 누르면 아래 설명이 바뀐다. */
+/**
+ * 실제 용지처럼 A~E 다섯 자리를 두고 받은 게임만큼 칠한다. 모바일은 두 줄로 감싸고 빈자리는 감춘다.
+ * 게임을 누르면 아래 설명이 그 게임으로 바뀐다.
+ */
 export default function LottoSlip({ recommendations, selected, onSelect }: LottoSlipProps) {
   const { t } = useTranslation()
   const copy = t.analysis.recommendation
@@ -21,14 +24,14 @@ export default function LottoSlip({ recommendations, selected, onSelect }: Lotto
   return (
       <ol
           aria-label={copy.games}
-          className="grid snap-x scroll-px-4 grid-cols-[repeat(5,132px)] gap-2 overflow-x-auto px-4 py-4 sm:grid-cols-5 sm:overflow-visible sm:px-7"
+          className="grid grid-cols-2 gap-2 px-4 py-4 sm:grid-cols-5 sm:px-7"
       >
         {Array.from({ length: MAX_SET_SIZE }, (_, index) => {
           const item = recommendations[index]
 
           if (!item) {
             return (
-                <li key={index} aria-hidden className="border-slip-line-2 flex min-h-[150px] snap-start items-start rounded-[4px] border border-dashed p-2">
+                <li key={index} aria-hidden className="border-slip-line-2 hidden min-h-[150px] items-start rounded-[4px] border border-dashed p-2 sm:flex">
                   <span className="text-slip-faint text-xs font-bold">{gameName(index)}</span>
                 </li>
             )
@@ -39,7 +42,7 @@ export default function LottoSlip({ recommendations, selected, onSelect }: Lotto
           const sorted = [...item.numbers].sort((a, b) => a - b)
 
           return (
-              <li key={sorted.join()} className="snap-start">
+              <li key={sorted.join()}>
                 <button
                     type="button"
                     aria-pressed={isSelected}
