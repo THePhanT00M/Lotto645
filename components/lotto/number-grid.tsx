@@ -18,7 +18,10 @@ interface NumberGridProps {
   isDisabled: (number: number) => boolean
 }
 
-/** 1~45 마킹 용지. 고른 칸은 먹색으로 칠하고, 고정한 칸에는 태그를, 제외한 칸에는 빗금을 긋는다. */
+/**
+ * 1~45 마킹 용지. 실제 용지처럼 한 줄에 7칸씩 놓는다.
+ * 고른 칸은 먹색으로 칠하고, 고정한 칸에는 태그를, 제외한 칸에는 빗금을 긋는다.
+ */
 export default function NumberGrid({ selected, fixed, excluded, onToggle, isDisabled }: NumberGridProps) {
   const { t } = useTranslation()
   const copy = t.draw.manual
@@ -27,7 +30,7 @@ export default function NumberGrid({ selected, fixed, excluded, onToggle, isDisa
       <div
           role="group"
           aria-label={copy.grid}
-          className="grid grid-cols-7 gap-x-1.5 gap-y-4 px-4 py-6 sm:grid-cols-9 sm:gap-x-3.5 sm:gap-y-5 sm:px-7 sm:py-7"
+          className="grid grid-cols-7 gap-x-1.5 gap-y-4 px-4 py-6 sm:gap-x-3 sm:gap-y-5 sm:px-7 sm:py-7"
       >
         {ALL_NUMBERS.map((number) => {
           const isFixed = fixed.includes(number)
