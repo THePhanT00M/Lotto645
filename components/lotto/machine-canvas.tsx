@@ -4,9 +4,12 @@ import { useEffect, useRef } from "react"
 import { getBallColor } from "@/lib/lotto/colors"
 import { ALL_NUMBERS } from "@/lib/lotto/constants"
 
-/** 공이 유지해야 할 속도 범위 (px/frame) */
-const MIN_SPEED = 3
-const MAX_SPEED = 6
+/** 공 속도 범위 (px/초). 화면 주사율과 상관없이 같은 빠르기로 움직인다. */
+const MIN_SPEED = 180
+const MAX_SPEED = 360
+
+/** 탭 전환 뒤처럼 프레임 간격이 크게 벌어져도 공이 한 번에 튀지 않게 막는 상한 (초) */
+const MAX_FRAME_SECONDS = 1 / 30
 
 /** 벽에 부딪힐 때 방향을 흔드는 최대 각도(라디안) */
 const BOUNCE_JITTER = 0.5
@@ -32,9 +35,7 @@ interface MachineCanvasProps {
 
 /**
  * 추첨통 안에서 공이 돌아가는 캔버스 애니메이션.
- *
- * 공이 하나 뽑힐 때마다 애니메이션 전체가 재시작되지 않도록,
- * 매 프레임 바뀌는 값은 ref로 넘기고 이펙트는 마운트/재생 여부에만 반응한다.
+ * 공이 뽑힐 때마다 재시작하지 않도록 프레임 값은 ref 로 넘기고, 이펙트는 재생 여부에만 반응한다.
  */
 export default function MachineCanvas({ remainingBalls, isAnimating }: MachineCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -64,11 +65,14 @@ export default function MachineCanvas({ remainingBalls, isAnimating }: MachineCa
     particlesRef.current = createParticles(canvas.width, canvas.height)
 
     let frameId = 0
-    const render = () => {
-      drawFrame(ctx, canvas, particlesRef.current, remainingRef.current)
+    let lastTime: number | null = null
+    const render = (now: number) => {
+      const seconds = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, MAX_FRAME_SECONDS)
+      lastTime = now
+      drawFrame(ctx, canvas, particlesRef.current, remainingRef.current, seconds)
       frameId = requestAnimationFrame(render)
     }
-    render()
+    frameId = requestAnimationFrame(render)
 
     return () => {
       observer.disconnect()
@@ -103,6 +107,7 @@ const drawFrame = (
     canvas: HTMLCanvasElement,
     particles: Particle[],
     remaining: ReadonlySet<number>,
+    seconds: number,
 ) => {
   const { width, height } = canvas
   const centerX = width / 2
@@ -122,8 +127,8 @@ const drawFrame = (
     if (!remaining.has(particle.number)) continue
 
     particle.radius = radius
-    particle.x += particle.vx
-    particle.y += particle.vy
+    particle.x += particle.vx * seconds
+    particle.y += particle.vy * seconds
 
     bounceOffWall(particle, centerX, centerY, width / 2 - radius - 5)
     clampSpeed(particle)
@@ -165,7 +170,7 @@ const clampSpeed = (particle: Particle) => {
     return
   }
 
-  const target = speed < MIN_SPEED ? MIN_SPEED + Math.random() : MAX_SPEED
+  const target = speed < MIN_SPEED ? MIN_SPEED + Math.random() * 60 : MAX_SPEED
   const scale = target / speed
   particle.vx *= scale
   particle.vy *= scale
