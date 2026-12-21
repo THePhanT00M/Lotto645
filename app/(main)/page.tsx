@@ -58,7 +58,7 @@ export default function HomePage() {
 
   return (
       <div className="bg-slip-page">
-        <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:py-8">
           <Tabs ref={tabsRef} value={tab} onValueChange={(value) => changeTab(value as DrawTab)} className="scroll-mt-20 space-y-4">
             <TabsList aria-label={t.home.tabs.label} className="bg-slip-tab grid h-auto w-full grid-cols-3 rounded-lg p-1">
               {TABS.map(({ value, icon: Icon }) => (
